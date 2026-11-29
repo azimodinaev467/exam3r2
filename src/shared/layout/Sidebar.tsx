@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/shared/lib/utils";
+import { projectApi } from "@/features/projects/project-api";
 import { GetProfileRequest } from "@/app/(auth)/login/api";
 import {
   BellIcon,
   BoardIcon,
+  BuildingIcon,
   CheckCircleIcon,
   FolderIcon,
   LogOutIcon,
@@ -52,6 +54,7 @@ type NavItem = {
 
 export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props) {
   const pathname = usePathname() ?? "";
+  const router = useRouter();
   const base = `/w/${slug}`;
 
   const [realUser, setRealUser] = useState<SidebarUser>(user);
@@ -88,12 +91,26 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
       items: [
         { label: "Team members", href: `${base}/members`, icon: UsersIcon, exact: true },
         { label: "Notifications", href: `${base}/notifications`, icon: BellIcon, exact: true },
+        { label: "Settings", href: `${base}/settings`, icon: BuildingIcon, exact: true },
       ],
     },
   ];
 
   const isActive = (item: NavItem) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href);
+
+  async function logout() {
+    try {
+      await projectApi("/auth/logout", { method: "POST" });
+    } catch {
+      // Clear the local session even when the API is unreachable.
+    } finally {
+      localStorage.removeItem("token");
+      localStorage.removeItem("refresh_token");
+      router.replace("/login");
+      router.refresh();
+    }
+  }
 
   return (
     <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto bg-zinc-950 px-3 py-3">
@@ -204,13 +221,14 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
               </span>
             </span>
           </Link>
-          <Link
-            href="/login"
+          <button
+            type="button"
+            onClick={logout}
             aria-label="Log out"
             className="shrink-0 rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200"
           >
             <LogOutIcon className="h-[18px] w-[18px]" />
-          </Link>
+          </button>
         </div>
       </div>
     </aside>

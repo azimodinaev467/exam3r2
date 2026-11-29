@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreateIssue, GetIssues, GetStates } from "@/app/(dashboard)/w/[slug]/tasks/api";
 
 const priorities = ["none", "low", "medium", "high", "urgent"];
+const EMPTY_LIST = [];
 
 function statusFor(issue, states) {
   const issueState = typeof issue.state === "string" ? issue.state : issue.state?.name;
@@ -31,8 +32,8 @@ export default function ProjectIssues({ slug, projectId }) {
     },
   });
 
-  const issues = data?.issues || [];
-  const states = data?.states || [];
+  const issues = data?.issues ?? EMPTY_LIST;
+  const states = data?.states ?? EMPTY_LIST;
   const visibleIssues = useMemo(() => {
     const value = search.trim().toLowerCase();
     if (!value) return issues;
@@ -85,14 +86,14 @@ export default function ProjectIssues({ slug, projectId }) {
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-zinc-100 text-left text-xs font-medium uppercase tracking-wide text-zinc-500">
-              <th className="px-5 py-3">Issue</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Priority</th><th className="px-4 py-3">Assignee</th><th className="px-4 py-3">Due</th>
+              <th className="px-5 py-3">Issue</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Priority</th><th className="px-4 py-3">Assignee</th><th className="px-4 py-3">Due</th><th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody>
-            {isLoading ? <tr><td colSpan={5} className="py-16 text-center text-zinc-400">Loading issues...</td></tr>
-              : error ? <tr><td colSpan={5} className="py-16 text-center text-rose-600">{error.message}</td></tr>
+            {isLoading ? <tr><td colSpan={6} className="py-16 text-center text-zinc-400">Loading issues...</td></tr>
+              : error ? <tr><td colSpan={6} className="py-16 text-center text-rose-600">{error.message}</td></tr>
                 : visibleIssues.length === 0 ? (
-                  <tr><td colSpan={5} className="py-16 text-center">
+                  <tr><td colSpan={6} className="py-16 text-center">
                     <p className="font-medium text-zinc-700">{search ? "No matching issues" : "No issues yet"}</p>
                     {!search ? <p className="mt-1 text-sm text-zinc-500">Create an issue to start tracking work in this project.</p> : null}
                   </td></tr>
@@ -111,6 +112,9 @@ export default function ProjectIssues({ slug, projectId }) {
                       <td className="px-4 py-4 capitalize text-zinc-600">{priority}</td>
                       <td className="px-4 py-4 text-zinc-600">{owner}</td>
                       <td className="px-4 py-4 text-zinc-500">{issue.due_date ? new Date(issue.due_date).toLocaleDateString() : "—"}</td>
+                      <td className="px-4 py-4 text-right">
+                        <Link href={issuePath(slug, projectId, issue.id) + "?edit=1"} className="text-xs font-medium text-indigo-700 hover:text-indigo-900">Edit</Link>
+                      </td>
                     </tr>
                   );
                 })}

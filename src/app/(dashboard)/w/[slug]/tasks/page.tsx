@@ -16,6 +16,7 @@ import {
   GetLabels,
   GetMembers,
 } from "./api"
+import { GetProfileRequest } from "@/app/(auth)/login/api"
 
 type ProjectItem = {
   id: string
@@ -39,6 +40,7 @@ type MemberItem = {
   display_name?: string
   name?: string
   email?: string
+  user?: { id?: string }
 }
 
 type IssueItem = {
@@ -147,6 +149,7 @@ function CreateTaskModal({
   slug,
   projects,
   members,
+  defaultAssigneeId,
   onCreated,
 }: {
   open: boolean
@@ -154,6 +157,7 @@ function CreateTaskModal({
   slug: string
   projects: ProjectItem[]
   members: MemberItem[]
+  defaultAssigneeId?: string
   onCreated: () => void
 }) {
   const [error, setError] = useState("")
@@ -180,6 +184,7 @@ function CreateTaskModal({
 
   const selectedProjectId = watch("projectId") || projects[0]?.id || ""
   const currentStateId = watch("stateId")
+  const selectedAssigneeId = watch("assigneeId")
 
   useEffect(() => {
     if (projects.length && !watch("projectId")) {
@@ -199,6 +204,12 @@ function CreateTaskModal({
     }
   }, [projectStates, currentStateId, setValue])
 
+  useEffect(() => {
+    if (open && defaultAssigneeId && !selectedAssigneeId) {
+      setValue("assigneeId", defaultAssigneeId)
+    }
+  }, [open, defaultAssigneeId, selectedAssigneeId, setValue])
+
   const { data: projectLabels = [] } = useQuery<LabelItem[]>({
     queryKey: ["project-labels", slug, selectedProjectId],
     queryFn: () => GetLabels(slug, selectedProjectId),
@@ -213,7 +224,7 @@ function CreateTaskModal({
         priority: values.priority,
       }
       if (values.description?.trim()) body.description = values.description.trim()
-      if (values.assigneeId) body.assignee_ids = [values.assigneeId]
+      if (values.assigneeId || defaultAssigneeId) body.assignee_ids = [values.assigneeId || defaultAssigneeId]
       if (values.labelId) body.label_ids = [values.labelId]
       return CreateIssue(slug, values.projectId, body)
     },
@@ -388,8 +399,11 @@ export default function MyTasksPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["my-tasks", slug, search],
     queryFn: async () => {
-      const projects: ProjectItem[] = await GetProjects(slug)
-      const members: MemberItem[] = await GetMembers(slug)
+      const [projects, members, currentUser]: [ProjectItem[], MemberItem[], { id?: string } | null] = await Promise.all([
+        GetProjects(slug),
+        GetMembers(slug),
+        GetProfileRequest(),
+      ])
 
       const projectMap: Record<string, ProjectItem> = {}
       projects.forEach((p) => {
@@ -399,12 +413,19 @@ export default function MyTasksPage() {
       const issues: IssueItem[] = []
       const statesMap: Record<string, string> = {}
 
+      if (!currentUser?.id) {
+      return { projects, members, projectMap, statesMap, issues, profileMissing: true, currentUserId: "" }
+      }
+
       for (const project of projects) {
-        const queryParams: Record<string, string> = {}
+        const queryParams: Record<string, string> = { assignee: currentUser.id }
         if (search) queryParams.search = search
 
         const projectIssues: IssueItem[] = await GetIssues(slug, project.id, queryParams)
-        projectIssues.forEach((issue) => {
+        projectIssues.filter((issue) => !Array.isArray(issue.assignees) || issue.assignees.some((assignee) => {
+          const assignedUserId = assignee.user_id || assignee.user?.id || assignee.id
+          return assignedUserId && String(assignedUserId) === String(currentUser.id)
+        })).forEach((issue) => {
           issues.push({ ...issue, _project: project })
         })
 
@@ -414,7 +435,7 @@ export default function MyTasksPage() {
         })
       }
 
-      return { projects, members, projectMap, statesMap, issues }
+      return { projects, members, projectMap, statesMap, issues, profileMissing: false, currentUserId: currentUser.id }
     },
   })
 
@@ -423,6 +444,8 @@ export default function MyTasksPage() {
   const projectMap = data?.projectMap || {}
   const statesMap = data?.statesMap || {}
   const allIssues = data?.issues || []
+  const profileMissing = data?.profileMissing || false
+  const currentUserId = data?.currentUserId || ""
 
   const statusOptions = Array.from(new Set(Object.values(statesMap)))
 
@@ -512,6 +535,12 @@ export default function MyTasksPage() {
                   <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-zinc-200 border-t-indigo-600" />
                 </td>
               </tr>
+            ) : profileMissing ? (
+              <tr>
+                <td colSpan={6} className="py-16 text-center text-sm text-rose-600">
+                  Sign in again to see tasks assigned to your account.
+                </td>
+              </tr>
             ) : issues.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-16 text-center text-zinc-400">
@@ -547,19 +576,24 @@ export default function MyTasksPage() {
                       </div>
                     </td>
                     <td className="px-4 py-4 text-right">
-                      <button
-                        type="button"
-                        disabled={deleteMutation.isPending}
-                        onClick={() =>
-                          deleteMutation.mutate({
-                            projectId: issue.project_id,
-                            issueId: issue.id,
-                          })
-                        }
-                        className="rounded-md px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex justify-end gap-3">
+                        <Link href={`/w/${encodeURIComponent(slug)}/p/${encodeURIComponent(issue.project_id)}/issues/${encodeURIComponent(issue.id)}?edit=1`} className="rounded-md px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50">
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={deleteMutation.isPending}
+                          onClick={() =>
+                            deleteMutation.mutate({
+                              projectId: issue.project_id,
+                              issueId: issue.id,
+                            })
+                          }
+                          className="rounded-md px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 )
@@ -575,6 +609,7 @@ export default function MyTasksPage() {
         slug={slug}
         projects={projects}
         members={members}
+        defaultAssigneeId={currentUserId}
         onCreated={() => queryClient.invalidateQueries({ queryKey: ["my-tasks", slug] })}
       />
     </div>

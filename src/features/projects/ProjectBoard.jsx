@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GetIssues, GetStates, UpdateIssue } from "@/app/(dashboard)/w/[slug]/tasks/api";
 
+const EMPTY_LIST = [];
+
 function stateName(issue, states) {
   const issueState = typeof issue.state === "string" ? issue.state : issue.state?.name;
   return states.find((state) => state.id === issue.state_id)?.name || issueState || "No status";
@@ -24,8 +26,8 @@ export default function ProjectBoard({ slug, projectId }) {
     },
   });
 
-  const issues = data?.issues || [];
-  const states = data?.states || [];
+  const issues = data?.issues ?? EMPTY_LIST;
+  const states = data?.states ?? EMPTY_LIST;
   const columns = useMemo(() => {
     if (states.length) return states;
     return [...new Set(issues.map((issue) => stateName(issue, states)).filter((name) => name !== "No status"))]

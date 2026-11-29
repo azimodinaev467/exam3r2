@@ -1,35 +1,13 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import ProjectCollectionDetails from "@/features/projects/ProjectCollectionDetails";
 
-export const metadata: Metadata = {
-  title: "Cycle",
-};
+export const metadata: Metadata = { title: "Cycle" };
 
-export default function CyclePage({
+export default async function CyclePage({
   params,
 }: {
-  params: Promise<{ cycleId: string }>;
+  params: Promise<{ slug: string; projectId: string; cycleId: string }>;
 }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
-        <CycleDetails params={params} />
-      </Suspense>
-    </div>
-  );
-}
-
-async function CycleDetails({
-  params,
-}: {
-  params: Promise<{ cycleId: string }>;
-}) {
-  const { cycleId } = await params;
-
-  return (
-    <>
-      <h3 className="text-lg font-semibold tracking-tight">{cycleId}</h3>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">Cycle details.</p>
-    </>
-  );
+  const { slug, projectId, cycleId } = await params;
+  return <ProjectCollectionDetails slug={slug} projectId={projectId} itemId={cycleId} type="cycles" />;
 }

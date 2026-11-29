@@ -8,7 +8,14 @@ import { projectApi, projectPath } from "./project-api";
 export default function ProjectHeader({ slug, projectId }) {
   const [project, setProject] = useState(null);
   const pathname = usePathname();
-  useEffect(() => { projectApi(projectPath(slug, projectId)).then(setProject).catch(() => {}); }, [slug, projectId]);
+  useEffect(() => {
+    projectApi(projectPath(slug, projectId)).then(setProject).catch(() => {});
+    const onProjectUpdated = (event) => {
+      if (event.detail?.projectId === projectId) setProject(event.detail.project);
+    };
+    window.addEventListener("thread:project-updated", onProjectUpdated);
+    return () => window.removeEventListener("thread:project-updated", onProjectUpdated);
+  }, [slug, projectId]);
   const base = `/w/${slug}/p/${projectId}`;
   const tabs = [{ label: "Overview", href: base }, { label: "Issues", href: `${base}/issues` }, { label: "Board", href: `${base}/board` }, { label: "Cycles", href: `${base}/cycles` }, { label: "Modules", href: `${base}/modules` }, { label: "Settings", href: `${base}/settings` }];
 

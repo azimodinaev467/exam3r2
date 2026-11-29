@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import {
-  saveNotifications,
   useWorkspaceNotifications,
   type WorkspaceNotification,
 } from "@/features/workspaces/notification-store";
@@ -48,27 +47,29 @@ function NotificationIcon({ kind }: { kind: WorkspaceNotification["kind"] }) {
 }
 
 export function NotificationsPanel({ slug }: { slug: string }) {
-  const notifications = useWorkspaceNotifications(slug);
+  const { notifications, unreadCount, loading, error, markRead: markReadRequest, markAllRead: markAllReadRequest } = useWorkspaceNotifications(slug);
   const [filter, setFilter] = useState<"all" | "unread">("all");
-  const unreadCount = notifications.filter((notification) => !notification.isRead).length;
+  const [actionError, setActionError] = useState("");
   const visibleNotifications = notifications.filter(
     (notification) => filter === "all" || !notification.isRead,
   );
 
-  function markRead(id: string) {
-    saveNotifications(
-      slug,
-      notifications.map((notification) =>
-        notification.id === id ? { ...notification, isRead: true } : notification,
-      ),
-    );
+  async function markRead(id: string) {
+    setActionError("");
+    try {
+      await markReadRequest(id);
+    } catch (requestError) {
+      setActionError(requestError instanceof Error ? requestError.message : "Could not mark this notification as read.");
+    }
   }
 
-  function markAllRead() {
-    saveNotifications(
-      slug,
-      notifications.map((notification) => ({ ...notification, isRead: true })),
-    );
+  async function markAllRead() {
+    setActionError("");
+    try {
+      await markAllReadRequest();
+    } catch (requestError) {
+      setActionError(requestError instanceof Error ? requestError.message : "Could not mark notifications as read.");
+    }
   }
 
   return (
@@ -82,6 +83,7 @@ export function NotificationsPanel({ slug }: { slug: string }) {
         aria-label="Notifications"
         className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm"
       >
+        {error || actionError ? <p role="alert" className="border-b border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-700">{actionError || error}</p> : null}
         <div className="flex min-h-[68px] items-center justify-between border-b border-zinc-100 px-5 sm:px-6">
           <div className="flex items-center gap-2" role="group" aria-label="Notification filter">
             <button
@@ -115,7 +117,9 @@ export function NotificationsPanel({ slug }: { slug: string }) {
           </button>
         </div>
 
-        {visibleNotifications.length > 0 ? (
+        {loading ? (
+          <div className="space-y-3 p-6"><div className="h-12 animate-pulse rounded-lg bg-zinc-100" /><div className="h-12 animate-pulse rounded-lg bg-zinc-100" /></div>
+        ) : visibleNotifications.length > 0 ? (
           <ul className="divide-y divide-zinc-100">
             {visibleNotifications.map((notification) => (
               <li key={notification.id}>
