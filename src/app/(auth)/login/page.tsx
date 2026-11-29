@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { LoginRequest } from "./api"
+import { getWorkspacePath } from "@/features/projects/project-api"
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email"),
@@ -36,7 +37,11 @@ const Login = () => {
       return
     }
 
-    router.replace("/w/northstar/tasks")
+    try {
+      router.replace(await getWorkspacePath(values.email.split("@")[0]))
+    } catch (workspaceError) {
+      setError(workspaceError instanceof Error ? workspaceError.message : "Could not open your workspace")
+    }
   }
 
   return (
@@ -73,7 +78,6 @@ const Login = () => {
             <br />
             Serious momentum.
           </h1>
-
           <p className="mt-5 text-sm lg:text-[15px] text-zinc-400 leading-relaxed">
             A focused workspace for developers who care about craft. Plan clearly, ship confidently, and keep every detail in reach.
           </p>

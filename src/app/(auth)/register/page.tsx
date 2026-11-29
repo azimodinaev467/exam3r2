@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { RegisterRequest } from "../login/api"
+import { getWorkspacePath } from "@/features/projects/project-api"
 
 const registerSchema = z.object({
   displayName: z.string().min(2, "Name must be at least 2 characters"),
@@ -41,7 +42,11 @@ const Register = () => {
       return
     }
 
-    router.replace("/w/northstar/tasks")
+    try {
+      router.replace(await getWorkspacePath(values.displayName))
+    } catch (workspaceError) {
+      setError(workspaceError instanceof Error ? workspaceError.message : "Could not open your workspace")
+    }
   }
 
   return (

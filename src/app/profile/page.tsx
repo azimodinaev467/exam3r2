@@ -21,6 +21,14 @@ const ProfilePage = () => {
   const queryClient = useQueryClient()
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
+  const [workspaceHref, setWorkspaceHref] = useState("/login")
+
+  useEffect(() => {
+    const workspaceSlug = localStorage.getItem("activeWorkspaceSlug")
+    if (workspaceSlug) {
+      setWorkspaceHref(`/w/${encodeURIComponent(workspaceSlug)}/tasks`)
+    }
+  }, [])
 
   const { data: user, isLoading } = useQuery({
     queryKey: ["profile"],
@@ -110,7 +118,7 @@ const ProfilePage = () => {
           </div>
 
           <Link
-            href="/w/northstar/tasks"
+            href={workspaceHref}
             className="text-xs font-medium text-[#5E5CE6] hover:underline"
           >
             Back

@@ -30,7 +30,7 @@ export default function WorkspaceShell({ slug, children }) {
     return () => { cancelled = true; };
   }, [slug, projectPath]);
 
-  if (error) return <div className="grid min-h-screen flex-1 place-items-center bg-zinc-50 p-6"><div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-xl text-amber-600">!</span><h1 className="mt-4 text-lg font-semibold text-zinc-900">Workspace not found</h1><p className="mt-2 text-sm leading-6 text-zinc-500">{error}. Open your workspaces and select an existing one or create a new one.</p><Link href="/workspaces" className="mt-5 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Open workspaces</Link></div></div>;
+  if (error) return <div className="grid min-h-screen flex-1 place-items-center bg-zinc-50 p-6"><div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-xl text-amber-600">!</span><h1 className="mt-4 text-lg font-semibold text-zinc-900">Could not open workspace</h1><p className="mt-2 text-sm leading-6 text-zinc-500">{error}. Check the workspace address and try again.</p><Link href="/login" className="mt-5 inline-flex rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">Back to sign in</Link></div></div>;
   if (!data) return <div className="grid min-h-screen flex-1 place-items-center bg-zinc-50"><div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-200 border-t-indigo-600" /></div>;
 
   const workspace = data.workspace;

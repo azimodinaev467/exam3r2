@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { GetProjects, GetIssues, GetStates, UpdateIssue } from "../tasks/api"
@@ -34,7 +35,7 @@ type IssueItem = {
   title: string
   project_id: string
   state_id?: string
-  state?: string
+  state?: string | { name?: string }
   sequence_id?: number
   priority?: string
   due_date?: string | null
@@ -182,7 +183,9 @@ export default function BoardPage() {
   }
 
   function getStatusName(issue: IssueItem) {
-    return (issue.state_id && statesMap[issue.state_id]) || issue.state || "Backlog"
+    const issueState = typeof issue.state === "string" ? issue.state : issue.state?.name
+    const status = (issue.state_id && statesMap[issue.state_id]) || issueState || "Backlog"
+    return typeof status === "string" ? status : "Backlog"
   }
 
   function handleDrop(columnName: string) {
@@ -214,8 +217,8 @@ export default function BoardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Board</h1>
-        <p className="mt-1 text-sm text-zinc-500">Move work forward across every stage</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Workspace board</h1>
+        <p className="mt-1 text-sm text-zinc-500">All project tasks, grouped by status</p>
       </div>
 
       {isLoading ? (
@@ -291,9 +294,9 @@ export default function BoardPage() {
                           )}
                         </div>
 
-                        <p className="mt-2 text-sm font-semibold text-zinc-900">
+                        <Link href={`/w/${encodeURIComponent(slug)}/p/${encodeURIComponent(issue.project_id)}/issues/${encodeURIComponent(issue.id)}`} className="mt-2 block text-sm font-semibold text-zinc-900 hover:text-indigo-700">
                           {issue.title}
-                        </p>
+                        </Link>
 
                         {issue.labels && issue.labels.length > 0 && (
                           <div className="mt-3 flex flex-wrap gap-1.5">

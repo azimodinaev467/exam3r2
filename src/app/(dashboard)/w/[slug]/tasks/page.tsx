@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -528,7 +529,7 @@ export default function MyTasksPage() {
                       <div className="flex items-center gap-3">
                         <StatusIcon status={statusName} />
                         <div>
-                          <p className="font-medium text-zinc-900">{issue.title}</p>
+                          <Link href={`/w/${encodeURIComponent(slug)}/p/${encodeURIComponent(issue.project_id)}/issues/${encodeURIComponent(issue.id)}`} className="font-medium text-zinc-900 hover:text-indigo-700">{issue.title}</Link>
                           <p className="text-xs text-zinc-400">
                             {identifier} · {project?.name || "—"}
                           </p>

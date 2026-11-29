@@ -61,6 +61,8 @@ export async function GetProfileRequest() {
     const { data } = await axios.get(`${api}/auth/me`, {
       headers: getAuthHeaders(),
     })
+
+    
     return data
   } catch (error) {
     console.error("Get profile error:", error)

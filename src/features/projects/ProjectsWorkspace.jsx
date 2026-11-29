@@ -84,7 +84,7 @@ export default function ProjectsWorkspace({ slug }) {
       {loading ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-52 animate-pulse rounded-2xl border border-zinc-200 bg-white" />)}</div> : projects.length ? (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((project, index) => (
-            <Link key={project.id} href={`/w/${slug}/p/${project.id}`} className="group rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg">
+            <Link key={project.id} href={`/w/${slug}/p/${project.id}/issues`} className="group rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-semibold text-white" style={{ background: colors[index % colors.length] }}>{project.name?.[0]?.toUpperCase() || "P"}</span>
                 <span className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-semibold tracking-wide text-zinc-600">{project.identifier}</span>

@@ -9,7 +9,6 @@ import {
   BellIcon,
   BoardIcon,
   CheckCircleIcon,
-  ChevronRightIcon,
   FolderIcon,
   LogOutIcon,
   UsersIcon,
@@ -58,6 +57,8 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
   const [realUser, setRealUser] = useState<SidebarUser>(user);
 
   useEffect(() => {
+    localStorage.setItem("activeWorkspaceSlug", slug);
+
     const loadUser = async () => {
       const data = await GetProfileRequest();
       if (data && !data.error) {
@@ -71,14 +72,14 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
       }
     };
     loadUser();
-  }, [user.color]);
+  }, [slug, user.color]);
 
   const sections: Array<{ title: string; items: NavItem[] }> = [
     {
       title: "Workspace",
       items: [
         { label: "My tasks", href: `${base}/tasks`, icon: CheckCircleIcon, exact: true },
-        { label: "Board", href: `${base}/board`, icon: BoardIcon, exact: true },
+        { label: "Workspace board", href: `${base}/board`, icon: BoardIcon, exact: true },
         { label: "Projects", href: `${base}/projects`, icon: FolderIcon },
       ],
     },
@@ -96,10 +97,7 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
 
   return (
     <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col overflow-y-auto bg-zinc-950 px-3 py-3">
-      <Link
-        href="/workspaces"
-        className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 transition-colors hover:bg-white/[0.08]"
-      >
+      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
         <span
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold text-white"
           style={{ backgroundColor: workspace.color }}
@@ -114,8 +112,7 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
             {workspace.memberCount} members
           </span>
         </span>
-        <ChevronRightIcon className="h-4 w-4 shrink-0 text-zinc-500" />
-      </Link>
+      </div>
 
       {sections.map((section) => (
         <nav key={section.title} className="mt-4">
@@ -158,7 +155,7 @@ export function Sidebar({ slug, workspace, projects, user, unreadCount }: Props)
         </p>
         <ul className="flex flex-col gap-0.5">
           {projects.map((project) => {
-            const href = `${base}/p/${project.id}`;
+            const href = `${base}/p/${project.id}/issues`;
             const active = pathname.startsWith(href);
             return (
               <li key={project.id}>

@@ -3,12 +3,19 @@ import { getAuthHeaders } from "@/app/(auth)/login/api"
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3000/api/v1"
 
+function asList(response) {
+  const payload = response?.data ?? response?.items ?? response
+  if (Array.isArray(payload)) return payload
+  if (Array.isArray(payload?.items)) return payload.items
+  return []
+}
+
 export async function GetProjects(slug) {
   try {
     const { data } = await axios.get(`${api}/workspaces/${slug}/projects`, {
       headers: getAuthHeaders(),
     })
-    return Array.isArray(data) ? data : data?.items || data?.data || []
+    return asList(data)
   } catch (error) {
     console.error("GetProjects error:", error)
     return []
@@ -32,12 +39,13 @@ export async function GetIssues(slug, projectId, params = {}) {
     const { data } = await axios.get(url, {
       headers: getAuthHeaders(),
     })
-    return data?.data || (Array.isArray(data) ? data : [])
+    return asList(data)
   } catch (error) {
     console.error("GetIssues error:", error)
     return []
   }
 }
+
 
 export async function CreateIssue(slug, projectId, body) {
   try {
@@ -88,7 +96,7 @@ export async function GetStates(slug, projectId) {
       `${api}/workspaces/${slug}/projects/${projectId}/states`,
       { headers: getAuthHeaders() }
     )
-    return Array.isArray(data) ? data : data?.items || data?.data || []
+    return asList(data)
   } catch (error) {
     console.error("GetStates error:", error)
     return []
@@ -101,7 +109,7 @@ export async function GetLabels(slug, projectId) {
       `${api}/workspaces/${slug}/projects/${projectId}/labels`,
       { headers: getAuthHeaders() }
     )
-    return Array.isArray(data) ? data : data?.items || data?.data || []
+    return asList(data)
   } catch (error) {
     console.error("GetLabels error:", error)
     return []
@@ -114,7 +122,7 @@ export async function GetMembers(slug) {
       `${api}/workspaces/${slug}/members`,
       { headers: getAuthHeaders() }
     )
-    return Array.isArray(data) ? data : data?.items || data?.data || []
+    return asList(data)
   } catch (error) {
     console.error("GetMembers error:", error)
     return []
